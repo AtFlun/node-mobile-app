@@ -12,14 +12,14 @@
 
 ## 一、自定义 libnode.so
 
-`@flun/node-mobile-app` 的 Node.js 运行时由 `@flun/nodejs-mobile-react-native` 提供的 `libnode.so` 决定;下载版本以该包 
+`@flun/node-mobile-app` 的 Node.js 运行时由 `@flun/nodejs-mobile-react-native` 提供的 `libnode.so` 决定;下载版本以该包
 `package.json` 的 `prebuiltAssets.version` 字段为准,运行时版本与之一致;不同版本的产物在 ICU 支持上有差异:
 
-| 限制                           | 影响                                                    |
-| ------------------------------ | ------------------------------------------------------- |
+| 限制                         | 影响                                                    |
+| ---------------------------- | ------------------------------------------------------- |
 | `--with-intl=none`(不带 ICU) | 不能用 `\p{...}` / `\P{...}` Unicode 正则               |
-| 无法用 Express 5               | `path-to-regexp@8` 内部用 `\p{ID_Start}`,v18 加载时崩溃 |
-| 停更                           | 官方不再更新                                            |
+| 无法用 Express 5             | `path-to-regexp@8` 内部用 `\p{ID_Start}`,v18 加载时崩溃 |
+| 停更                         | 官方不再更新                                            |
 
 **要跑 Express 5 / 用新特性 / 用完整 Unicode 正则**,需替换为 **v22+ full-icu**;
 
@@ -38,19 +38,19 @@
 **下载版本**:见 Releases 页面,按需选择;版本号以页面中的 tag 为准,不在文档中固定;
 
 - GitHub
-  - 源码仓库:[OpenFlun/nodejs-mobile](https://github.com/OpenFlun/nodejs-mobile)
-  - Release 页面:[Releases](https://github.com/OpenFlun/nodejs-mobile/releases)
+  - 源码仓库:[AtFlun/nodejs-mobile](https://github.com/AtFlun/nodejs-mobile)
+  - Release 页面:[Releases](https://github.com/AtFlun/nodejs-mobile/releases)
 - Gitee(中国)
-  - 源码仓库:[OpenFlun/nodejs-mobile](https://gitee.com/OpenFlun/nodejs-mobile)
-  - Release 页面:[Releases](https://gitee.com/OpenFlun/nodejs-mobile/releases)
+  - 源码仓库:[AtFlun/nodejs-mobile](https://gitee.com/AtFlun/nodejs-mobile)
+  - Release 页面:[Releases](https://gitee.com/AtFlun/nodejs-mobile/releases)
 
-**文件名说明**:发布名为 `android-libnode.zip`(带 `android-` 前缀),为未来 iOS 等平台扩展预留接口(如 
+**文件名说明**:发布名为 `android-libnode.zip`(带 `android-` 前缀),为未来 iOS 等平台扩展预留接口(如
 `ios-libnode.zip`);**内容仍是标准的 `libnode/` 目录**(`bin/` + `include/`);
 
 ### 2.2 支持矩阵
 
-| 架构                         | v18    | v22      |
-| ---------------------------- | ------ | -------- |
+| 架构                       | v18    | v22      |
+| -------------------------- | ------ | -------- |
 | **arm64-v8a**(真机)        | ✓ 官方 | ✓ 预编译 |
 | **x86_64**(模拟器)         | ✓ 官方 | ✓ 预编译 |
 | **armeabi-v7a**(32 位 ARM) | ✓ 官方 | ✗        |
@@ -138,13 +138,13 @@ npx node-mobile-app build     # 打包 APK
 | Patch `app/build.gradle` 的 `ndk.abiFilters`                    | 用 `mobileAppConfig.js` 的值 |
 | Patch `android/gradle.properties` 的 `reactNativeArchitectures` | 同步 ABI 列表                |
 | Patch 插件 `build.gradle` 的 `abiFilters`                       | 让插件只编指定架构           |
-| 重编原生模块(自动检测 `binding.gyp`)                          | 见 2.6                       |
+| 重编原生模块(自动检测 `binding.gyp`)                            | 见 2.6                       |
 
 **你不需要手动清任何缓存;**
 
 ### 2.6 重编原生模块(仅当项目含原生模块)
 
-不同 Node 主版本的 `NODE_MODULE_VERSION` 不同(如 v18 为 108,v22 为 127);**如果项目里装了带 C++ 代码的 npm 包**(如 
+不同 Node 主版本的 `NODE_MODULE_VERSION` 不同(如 v18 为 108,v22 为 127);**如果项目里装了带 C++ 代码的 npm 包**(如
 `bcrypt`、`sqlite3`、`sharp`),替换为不同主版本的 `libnode.so` 后,原生模块需重编才能兼容;
 
 **默认自动处理**:CLI 会扫描 `nodejs-project/node_modules` 下的 `binding.gyp` 判断是否有原生模块,
@@ -222,7 +222,7 @@ Start-Sleep -Seconds 5
 
 ```bash
 # 克隆源码(中国推荐 Gitee)
-git clone https://gitee.com/OpenFlun/nodejs-mobile.git
+git clone https://gitee.com/AtFlun/nodejs-mobile.git
 cd nodejs-mobile
 
 # 下载 Android NDK r27
@@ -340,7 +340,7 @@ chmod +x /mnt/d/nodejs-mobile-build/build-all-archs.sh
 
 1. **每次切换架构必须清 `out`**:中间文件不能混用,否则奇怪的编译错误;脚本里已经 `rm -rf out`;
 2. **切换架构会清空 `out`**:所以脚本编完一个架构立即把 `.so` 复制到 `libnode-tmp/<arch>/` 独立保存;
-3. **每次切架构前确认 `--with-intl=full-icu` 还在**:`android_configure.py` 是源码,不会因切换架构被重置--但如果你从 Git 
+3. **每次切架构前确认 `--with-intl=full-icu` 还在**:`android_configure.py` 是源码,不会因切换架构被重置--但如果你从 Git
    重新 clone 或覆盖过源码,修改会丢,务必再确认;
 4. **验证两个架构都带 ICU**:`strings libnode.so | grep -c "icudt78l"` 应输出几千(约 4300),否则该架构没编进 ICU;
 
@@ -352,8 +352,8 @@ chmod +x /mnt/d/nodejs-mobile-build/build-all-archs.sh
 
 **官方数据(strip 后)**:
 
-| 版本                   | arm64-v8a     | x86_64        |
-| ---------------------- | ------------- | ------------- |
+| 版本                 | arm64-v8a     | x86_64        |
+| -------------------- | ------------- | ------------- |
 | v18(官方,无 ICU)     | 59.6 MB       | 62.3 MB       |
 | v22(自编译,full-icu) | **约 113 MB** | **约 118 MB** |
 
@@ -363,8 +363,8 @@ chmod +x /mnt/d/nodejs-mobile-build/build-all-archs.sh
 
 ### 4.2 full-icu 与 Express 版本
 
-| libnode.so            | Node.js | ICU | Express                     |
-| --------------------- | ------- | --- | --------------------------- |
+| libnode.so            | Node.js | ICU | Express                   |
+| --------------------- | ------- | --- | ------------------------- |
 | 官方 v18              | v18     | 无  | **必须 4.x**(如 `4.22.2`) |
 | 自编译 v22 + full-icu | v22     | 有  | 可用 5.x(如 `5.2.1`)      |
 
@@ -383,7 +383,7 @@ chmod +x /mnt/d/nodejs-mobile-build/build-all-archs.sh
 | `res.json(obj, 200)`        | `res.status(200).json(obj)`       |
 | `res.send(200, body)`       | `res.status(200).send(body)`      |
 
-**不要用 `@alloc/path-to-regexp` 替换原版**:它的 `exports` 只有 `import` 条件,CJS 下 `require()` 报 
+**不要用 `@alloc/path-to-regexp` 替换原版**:它的 `exports` 只有 `import` 条件,CJS 下 `require()` 报
 `No "exports" main defined`;用原版 `path-to-regexp@8.4.2`;
 
 ---
@@ -432,12 +432,12 @@ x86_64 在 x64 主机上**无交叉编译问题**,与 arm64 流程一致;`androi
   - 解决:撤销 `overrides`,清 `node_modules` + `package-lock.json` 重装
 - **`Cannot find module 'rn-bridge'`**
   - 原因:Node 20+ 不再把链接绑定暴露给 `require()`
-  - 解决:需修改 Node.js `lib/internal/modules/cjs/loader.js`,从 `NODE_PATH` 按目录加载 `rn-bridge`(入口由该目录 
+  - 解决:需修改 Node.js `lib/internal/modules/cjs/loader.js`,从 `NODE_PATH` 按目录加载 `rn-bridge`(入口由该目录
     `package.json` 的 `main` 决定)
 - **启动即崩**
   - 现象:`pthread_mutex_lock called on a destroyed mutex` + `Fatal signal 6 (SIGABRT)`;
     `require('rn-bridge')` 返回的对象无 `channel` 属性
-  - 原因:v22 loader 补丁按 `rn-bridge/index.js` 硬编码定位,而插件入口因 `type: module` 已改名(如 `index.cjs`),匹配失败 → 
+  - 原因:v22 loader 补丁按 `rn-bridge/index.js` 硬编码定位,而插件入口因 `type: module` 已改名(如 `index.cjs`),匹配失败 →
     Node 回退到 `process._linkedBinding('rn_bridge')` 拿裸 binding
   - 解决:使用按**目录** `rn-bridge` 定位的 loader 补丁(入口由该目录 `package.json` 的 `main` 字段解析)
 - **JNI 编译报 `undefined symbol: v8::Exception::Error`**
@@ -457,14 +457,14 @@ x86_64 在 x64 主机上**无交叉编译问题**,与 arm64 流程一致;`androi
 
 ## 六、注意事项
 
-1. **插件本身可能不兼容**:`nodejs-mobile-react-native` 的 C++ 胶水代码为特定 Node.js 版本编写;升级到 v22+ 
+1. **插件本身可能不兼容**:`nodejs-mobile-react-native` 的 C++ 胶水代码为特定 Node.js 版本编写;升级到 v22+
    时可能需自行修改插件源码并重编;
 2. **依赖库版本**:部分 npm 包限制 Node.js 版本;检查 `package.json` 的 `engines`;
 3. **非官方产物**:自编译的 `libnode.so` 未经充分测试,生产环境前充分测试;
 4. **多架构建议**:优先保证 `arm64-v8a`,按需补 `x86_64`;`armeabi-v7a` v22+ 已放弃;
 5. **full-icu 是 Express 5 的硬前提**:不要图省事用 `--with-intl=none` 编译;
 6. **`android-libnode.zip` 是唯一发布物**:与官方 nodejs-mobile 结构一致(`bin/` + `include/`),整目录替换,无需手动改头文件;
-7. **CLI 会自动处理缓存**:替换 `libnode.so` 后跑 `test` / `build`,指纹机制检测到变化时清 `.cxx` / `android/build` / 
+7. **CLI 会自动处理缓存**:替换 `libnode.so` 后跑 `test` / `build`,指纹机制检测到变化时清 `.cxx` / `android/build` /
    `app/build`,并清 `nodejs-assets` 与依赖快照,触发重装、重编、重优化;**无需手动清任何缓存**;
 
 ---
@@ -473,6 +473,6 @@ x86_64 在 x64 主机上**无交叉编译问题**,与 arm64 流程一致;`androi
 
 - [README.md](./README.md) -- 快速开始、配置字段、命令
 - [Android 构建指南.md](./Android 构建指南.md) -- 环境准备、libnode.so 对照、Express 版本、调试
-- **预编译产物下载**:[GitHub Releases](https://github.com/OpenFlun/nodejs-mobile/releases) 
-   [Gitee Releases](https://gitee.com/OpenFlun/nodejs-mobile/releases)
-- **源码仓库**:[GitHub](https://github.com/OpenFlun/nodejs-mobile) / [Gitee](https://gitee.com/OpenFlun/nodejs-mobile)
+- **预编译产物下载**:[GitHub Releases](https://github.com/AtFlun/nodejs-mobile/releases)
+   [Gitee Releases](https://gitee.com/AtFlun/nodejs-mobile/releases)
+- **源码仓库**:[GitHub](https://github.com/AtFlun/nodejs-mobile) / [Gitee](https://gitee.com/AtFlun/nodejs-mobile)

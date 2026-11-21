@@ -549,7 +549,7 @@ CLI **自动识别 `server.js` 实际监听的协议和端口**--拦截 `net.Ser
 
 **iOS 运行时版本**:iOS 附件的实际运行时版本随适配进度变化,**当前对应 v18.20.4**;如需更高版本,可克隆 [nodejs-mobile
 **注意**:`engines.node` 约束的是开发机;移动端运行时可以是 Node.js v18;
-仓库](https://github.com/OpenFlun/nodejs-mobile) 自行编译 `NodeMobile.xcframework`,流程与 Android 自编译 `libnode.so`
+仓库](https://github.com/AtFlun/nodejs-mobile) 自行编译 `NodeMobile.xcframework`,流程与 Android 自编译 `libnode.so`
 类似(见 `自定义libnode指南.md`);
 
 ---
@@ -715,7 +715,7 @@ ISC
 
 ## 贡献
 
-- 源码:[GitHub](https://github.com/OpenFlun/node-mobile-app)
-- 中国镜像:[gitee](https://gitee.com/OpenFlun/node-mobile-app)
-- 问题反馈:[Issues](https://github.com/OpenFlun/node-mobile-app/issues)
+- 源码:[GitHub](https://github.com/AtFlun/node-mobile-app)
+- 中国镜像:[gitee](https://gitee.com/AtFlun/node-mobile-app)
+- 问题反馈:[Issues](https://github.com/AtFlun/node-mobile-app/issues)
 - 主页:[npm 包页面](https://www.npmjs.com/package/@flun/node-mobile-app#readme)

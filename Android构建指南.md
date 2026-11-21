@@ -30,11 +30,11 @@ CLI 自动查找,顺序:
 
 **必需组件**:
 
-| 组件           | 版本                                                                      |
-| -------------- | ------------------------------------------------------------------------- |
-| SDK Platform   | 与 `mobileAppConfig.js` 的 `android.compileSdkVersion` 一致的 Platform    |
-| Build-Tools    | 与 `mobileAppConfig.js` 的 `android.buildToolsVersion` 一致               |
-| Platform-Tools | 含 adb 的较新版本                                                         |
+| 组件           | 版本                                                                    |
+| -------------- | ----------------------------------------------------------------------- |
+| SDK Platform   | 与 `mobileAppConfig.js` 的 `android.compileSdkVersion` 一致的 Platform  |
+| Build-Tools    | 与 `mobileAppConfig.js` 的 `android.buildToolsVersion` 一致             |
+| Platform-Tools | 含 adb 的较新版本                                                       |
 | NDK            | 与模板 `android/build.gradle` 的 `ndkVersion` 一致(libnode.so 编译依赖) |
 
 ### 1.3 adb
@@ -54,7 +54,7 @@ CLI 会扫描 `<buildDir>/nodejs-assets/nodejs-project/node_modules/` 下是否�
 <buildDir>/nodejs-assets/BUILD_NATIVE_MODULES.txt   # 1=有原生模块,0=无
 ```
 
-- **检测到原生模块**(如 `bcrypt`、`sqlite3`):写 `1`,并设环境变量 `NODEJS_MOBILE_BUILD_NATIVE_MODULES=1`,`npm install` 
+- **检测到原生模块**(如 `bcrypt`、`sqlite3`):写 `1`,并设环境变量 `NODEJS_MOBILE_BUILD_NATIVE_MODULES=1`,`npm install`
   时自动重编
 - **未检测到**:写 `0`,跳过编译
 
@@ -72,8 +72,8 @@ NODE_MOBILE_FORCE_REBUILD=1 npx node-mobile-app test
 $env:NODE_MOBILE_FORCE_REBUILD=1; npx node-mobile-app test
 ```
 
-**Windows 编译原生模块的前置条件**:需 Android SDK 中的 NDK(提供交叉编译工具链与 `make.exe`)与 Git for Windows(提供 `sh` / 
-`sed` / `rm` 等 GNU 工具,`nodejs-mobile-gyp` 会从注册表或常见路径自动定位);二者缺失时编译阶段报错;Linux / macOS 
+**Windows 编译原生模块的前置条件**:需 Android SDK 中的 NDK(提供交叉编译工具链与 `make.exe`)与 Git for Windows(提供 `sh` /
+`sed` / `rm` 等 GNU 工具,`nodejs-mobile-gyp` 会从注册表或常见路径自动定位);二者缺失时编译阶段报错;Linux / macOS
 使用系统自带的同类工具,无需额外安装;
 
 ---
@@ -84,7 +84,7 @@ $env:NODE_MOBILE_FORCE_REBUILD=1; npx node-mobile-app test
 
 ### 2.0 预编译二进制怎么来的
 
-从 `@flun/nodejs-mobile-react-native` 1.0.1 起,`libnode.so` **不在 npm 包里**,安装时由 postinstall 脚本从 Gitee / GitHub 
+从 `@flun/nodejs-mobile-react-native` 1.0.1 起,`libnode.so` **不在 npm 包里**,安装时由 postinstall 脚本从 Gitee / GitHub
 Release 自动下载:
 
 - **下载源**:Gitee 优先,失败自动回退 GitHub
@@ -119,7 +119,7 @@ NODE_MOBILE_PREBUILT_ANDROID_SKIP=1     # 只跳过 Android
 | armeabi-v7a | 56 MB   |
 | x86_64      | 62.3 MB |
 
-**版本特性**:v18 产物使用 `--with-intl=none`,不含 ICU,不能用 `\p{...}` / `\P{...}` Unicode 正则,必须配 Express 4;v22 
+**版本特性**:v18 产物使用 `--with-intl=none`,不含 ICU,不能用 `\p{...}` / `\P{...}` Unicode 正则,必须配 Express 4;v22
 起产物带 full-icu,可用 Unicode 正则与 Express 5;下载版本由 `package.json` 的 `prebuiltAssets.version` 决定;
 
 ### 2.2 替换为自编译产物
@@ -128,8 +128,8 @@ NODE_MOBILE_PREBUILT_ANDROID_SKIP=1     # 只跳过 Android
 
 **预编译产物仓库**:
 
-- GitHub:https://github.com/OpenFlun/nodejs-mobile
-- Gitee(中国):https://gitee.com/OpenFlun/nodejs-mobile
+- GitHub:https://github.com/AtFlun/nodejs-mobile
+- Gitee(中国):https://gitee.com/AtFlun/nodejs-mobile
 
 **架构支持(按版本)**:
 
@@ -165,8 +165,8 @@ strings libnode.so | grep -c icudt78l
 
 **体积对照**(实测,strip 后):
 
-| 版本                   | arm64-v8a | x86_64   |
-| ---------------------- | --------- | -------- |
+| 版本                 | arm64-v8a | x86_64   |
+| -------------------- | --------- | -------- |
 | v18(官方,无 ICU)     | 59.6 MB   | 62.3 MB  |
 | v22(自编译,full-icu) | 112.4 MB  | 117.2 MB |
 
@@ -180,8 +180,8 @@ strings libnode.so | grep -c icudt78l
 
 ### 3.1 版本对照
 
-| libnode.so            | Node.js | ICU | Express                |
-| --------------------- | ------- | --- | ---------------------- |
+| libnode.so            | Node.js | ICU | Express              |
+| --------------------- | ------- | --- | -------------------- |
 | 官方 v18              | v18     | 无  | **4.x**(如 `4.22.2`) |
 | 自编译 v22 + full-icu | v22     | 有  | **5.x**(如 `5.2.1`)  |
 
@@ -216,7 +216,7 @@ strings libnode.so | grep -c icudt78l
 **三个前提**:
 
 1. `libnode.so` 确实带 full-icu(用 `strings` 验证过)
-2. **不要**用 `@alloc/path-to-regexp` 替换原版--它的 `exports` 只有 `import` 条件,CJS 下 `require()` 报 
+2. **不要**用 `@alloc/path-to-regexp` 替换原版--它的 `exports` 只有 `import` 条件,CJS 下 `require()` 报
    `No "exports" main defined`
 3. **不要**加任何 `overrides` 强制替换 `path-to-regexp`
 
@@ -260,7 +260,7 @@ npm install
 
 - **误区 1**:以为 `@alloc/path-to-regexp` 能解决 ESM 问题 → 它的 `exports` 也是纯 `import`,`require()` 依然失败
 - **误区 2**:只改路由语法就想让 Express 5 跑 → 若 `libnode.so` 无 full-icu,加载 `path-to-regexp@8` 时仍崩
-- **误区 3**:用 `overrides` 强制替换 `path-to-regexp` → 破坏依赖链,且 `package-lock.json` 会残留解析结果,删掉 `overrides` 
+- **误区 3**:用 `overrides` 强制替换 `path-to-regexp` → 破坏依赖链,且 `package-lock.json` 会残留解析结果,删掉 `overrides`
   也不生效
 
 ---
@@ -352,4 +352,4 @@ npx node-mobile-app clean
 
 - [README.md](./README.md) -- 快速开始、配置字段、命令
 - [自定义libnode指南.md](./自定义libnode指南.md) -- 自编译 v22 + full-icu 完整流程
-- [libnode.so 预编译仓库](https://github.com/OpenFlun/nodejs-mobile)([Gitee](https://gitee.com/OpenFlun/nodejs-mobile))
+- [libnode.so 预编译仓库](https://github.com/AtFlun/nodejs-mobile)([Gitee](https://gitee.com/AtFlun/nodejs-mobile))
