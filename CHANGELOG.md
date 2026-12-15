@@ -1,4 +1,8 @@
 # 变更日志
+## [4.4.2] - 2026-12-15 22:25
+### 修复
+- 修复 `patchAppConfig` 未替换 `react-native.config.js` 中 `packageName` 占位符的问题:4.4.1 将 packageName 迁至 `template/react-native.config.js` 后,补丁逻辑只替换了 build.gradle / manifest / strings.xml / MainActivity.kt 的包名,漏掉该文件,导致新架构 autolinking 生成的 `ReactNativeApplicationEntryPoint.java` 仍 import `com.example.app.BuildConfig`,Release 编译报「程序包 com.example.app 不存在」;现于 `patchAppConfig` 新增第 5 步,按配置的 appId 替换 `packageName`(替换串须用反引号模板字符串,单引号会导致 `${appId}` 不被插值而写入字面量);
+
 ## [4.4.1] - 2026-12-15 16:41
 ### 修复
 - 修复包名可配置(变量/多 flavor)时,`:app:generateAutolinkingPackageList` 报 `Could not find project.android.packageName` 导致 Android 构建失败的问题:将 packageName 配置由 `template/package.json` 的 `react-native` 字段迁移至新增的 `template/react-native.config.js`(ESM,显式声明 `project.android.packageName`),RN CLI 不再依赖对 `applicationId`/`namespace` 字面量的正则猜测;
@@ -14,8 +18,4 @@
 ### 新增
 - 安卓新增支持node v26.14.0;
 ### 更新
-- 更新依赖包为最新;
-
-## [4.3.4] - 2026-11-21 20:34
-### 变更
-- 本仓库地址中的用户名由 OpenFlun 改为 AtFlun,请注意!!!;
+- 更新依赖包为最新

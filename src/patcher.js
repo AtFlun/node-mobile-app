@@ -156,6 +156,14 @@ const patchAppConfig = (buildDir, userProjectDir, config) => {
     writeIfChanged(f, c);
   }
 
+  // 5. react-native.config.js: packageName(RN autolinking 生成 ReactNativeApplicationEntryPoint 读它,漏改导致 com.example.app 不存在)
+  const rnConfigFile = path.join(buildDir, 'react-native.config.js');
+  if (fs.existsSync(rnConfigFile)) {
+    let c = fs.readFileSync(rnConfigFile, 'utf-8');
+    c = c.replace(/(packageName:\s*')[^']*(')/, `$1${appId}$2`);
+    writeIfChanged(rnConfigFile, c);
+  }
+
   console.log(chalk.green(`    ✓ 应用信息:${appName} (${appId}) v${versionName}(${versionCode})`));
 };
 
