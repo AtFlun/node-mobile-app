@@ -153,17 +153,25 @@ const BUILD_DIR_NAME = 'node-mobile-app-build',
     const mainPkgPath = path.join(pkgRoot, 'package.json');
     if (!fs.existsSync(mainPkgPath)) return;
     const buildPkg = readJson(buildPkgPath), mainPkg = readJson(mainPkgPath);
-    if (!buildPkg.dependencies) return;
+    const mainDeps = mainPkg.dependencies || {}, mainDevDeps = mainPkg.devDependencies || {},
+      sections = [
+        ['dependencies', buildPkg.dependencies],
+        ['devDependencies', buildPkg.devDependencies],
+      ].filter(([, deps]) => deps && Object.keys(deps).length > 0);
+    if (sections.length === 0) return;
 
-    const mainDeps = mainPkg.dependencies || {}, missing = [];
+    const missing = [];
     let depsUpdated = 0, needWrite = false;
 
     // 移除仅用于模板占位说明的 _comment 字段,避免带进最终 build 工程
     if ('_comment' in buildPkg) delete buildPkg._comment, needWrite = true;
-    for (const name of Object.keys(buildPkg.dependencies)) {
-      const v = mainDeps[name];
-      if (!v) { missing.push(name); continue; }
-      if (buildPkg.dependencies[name] !== v) buildPkg.dependencies[name] = v, depsUpdated++, needWrite = true;
+    for (const [sectionName, deps] of sections) {
+      for (const name of Object.keys(deps)) {
+        let v = mainDeps[name] || mainDevDeps[name];
+        if (!v && name === '@react-native/community-cli-plugin') v = mainDeps['react-native'];
+        if (!v) { missing.push(sectionName + ':' + name); continue; }
+        if (deps[name] !== v) deps[name] = v, depsUpdated++, needWrite = true;
+      }
     }
 
     if (needWrite) {
@@ -174,7 +182,7 @@ const BUILD_DIR_NAME = 'node-mobile-app-build',
 
     if (missing.length > 0) {
       throw new Error(
-        'template/package.json 声明的以下依赖在主包 dependencies 中不存在:\n' +
+        'template/package.json 声明的以下依赖在主包 dependencies/devDependencies 中不存在:\n' +
         '       ' + missing.join(', ') + '\n' +
         '     请在 @flun/node-mobile-app 的 package.json 中补上对应声明(版本号随意,\n' +
         '     但必须存在,以便 syncTemplateDependencies 覆盖模板里的占位值);'

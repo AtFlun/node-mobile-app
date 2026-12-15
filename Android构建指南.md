@@ -348,6 +348,54 @@ npx node-mobile-app clean
 
 ---
 
+## 五、升级适配与定制点清单
+
+> 升级 React Native / AGP 时,下列定制点需逐条复查。原则:**能用官方配置位表达的,不要用改源码的方式**——官方位升级不冲突,改源码会。
+
+### 5.1 定制点风险表
+
+| 定制点 | 文件 | 解决什么 | 升级脆弱度 | 复查要点 |
+|---|---|---|---|---|
+| packageName 声明 | `template/react-native.config.js` | autolinking 抓不到变量包名 | 低(稳) | 官方配置位,只要 CLI 仍认 `project.android.packageName` 就有效 |
+| Delegate 2 参数 | `template/android/.../MainActivity.kt` | 去掉不存在的 `fabricEnabled` | 中 | RN 新架构若强制第 3 参需再调 |
+| 依赖版本同步 | `scripts/copy-files.js` 的 `mainDevDeps` | 版本对齐 | 中 | 跟 RN 模板 package.json 结构绑定 |
+| so 打包处理 | `template/android/app/build.gradle` | native lib 打包 | 中高 | AGP 升级常改 packaging DSL |
+| `overrideLibcxx` | 构建脚本/build.gradle | c++_shared 冲突 | 高 | 与 RN/AGP prefab、native 加载方式强耦合 |
+
+### 5.2 packageName 为何必须显式声明
+
+`react-native config` 用正则硬抓 `applicationId "xxx"` / `namespace "xxx"` 的字面量。本项目包名是可配置项(build.gradle 用变量/多 flavor),正则抓到的是变量名而非有效包名,返回 null,导致 `:app:generateAutolinkingPackageList` 报 `Could not find project.android.packageName`。
+
+因此必须在 `react-native.config.js`(ESM,与 metro.config.js 风格一致)显式声明,内容:
+
+    export default { project: { android: { packageName: 'com.example.app' } } };
+
+- 包名可配置,这段删不掉,只能换位置(package.json 的 react-native 字段 vs react-native.config.js,功能等价,后者更规范)。
+- 若改为包名写死字面量,则 build.gradle 给字面量后可省去此声明。
+- react-native.config.js 的模块类型由 template/package.json 的 type 决定(本项目为 module),与脚手架根目录的 type 无关。
+
+### 5.3 升级操作建议
+
+1. 用官方升级助手生成新模板后,把上述定制点作为已知 patch 逐条 re-apply,不要整体覆盖。
+2. 能走官方配置位(config / gradle.properties / 官方 DSL)的,绝不用改源码方式。
+3. 在耦合点(build.gradle、MainActivity.kt)注释"针对 RN x.y / AGP x.y",升级时一眼定位。
+4. 可考虑把模板差异做成 diff + apply 脚本,升级后跑一遍手动解冲突。
+
+---
+
+### 5.4 定制点补丁集 (patches/)
+
+升级时在 5.3 基础上,用 patches\ 目录把定制整文件覆盖回 template(比 unified diff 更抗升级漂移):
+
+    pwsh patches\apply-patches.ps1 -DryRun          # 预演,只看会覆盖哪些文件
+    pwsh patches\apply-patches.ps1                  # 真实覆盖到 template
+    pwsh patches\apply-patches.ps1 -Target <目录>   # 覆盖到指定目录
+
+- patches\files\ 存各定制文件的完整当前版本,apply 脚本按相对路径覆盖回 template。
+- patches\PATCHES.md 有定制点清单与升级复查步骤。
+- 升级流程:react-native upgrade 生成新模板 → apply -DryRun 预演 → 逐文件比对「新模板 vs patches\files」手工合并 → 更新 files 与清单 → 清缓存重跑 test。
+- 定制文件有改动时,同步更新 patches\files\ 对应文件,保持补丁集与模板一致。
+- 若要严格 unified diff:拿到干净上游模板后 git diff --no-index upstream\X template\X 导出补丁。
 ## 相关文档
 
 - [README.md](./README.md) -- 快速开始、配置字段、命令

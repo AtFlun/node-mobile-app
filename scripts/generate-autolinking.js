@@ -1,28 +1,29 @@
-import { loadConfigAsync } from '@react-native-community/cli-config';
+import { spawnSync } from 'child_process';
 
 /**
- * 只保留含有效 platforms 的依赖;与 `@react-native-community/cli config` 的输出一致
- * @param {object} config CLI 配置对象
- * @returns {object} 过滤后的配置
+ * 输出 autolinking 配置 JSON;
+ * 直接复用 `npx react-native config`(手动已验证可正确拿到 packageName);
+ * 过滤 npm notice 等非 JSON 前缀行,只保留从第一个 { 开始的 JSON;
+ * >查看定义:@see {@link main}
+ * @returns {void}
  */
-const filterConfig = config => {
-    const dependencies = {};
-    for (const [name, dep] of Object.entries(config.dependencies)) {
-      const keys = Object.keys(dep.platforms || {});
-      if (keys.some(k => Boolean(dep.platforms[k]))) dependencies[name] = dep;
-    }
-    return { ...config, dependencies };
-  },
-  /**
-   * 直接调用 CLI 编程 API 输出 autolinking 配置 JSON;
-   * 绕过 `@react-native-community/cli/build/bin.js` 的 Node 版本门,该门不把预发布版本视为满足 `>=18`;
-   * @returns {Promise<void>}
-   */
-  main = async () => {
-    const config = await loadConfigAsync({});
-    process.stdout.write(JSON.stringify(filterConfig(config), null, 2));
-  };
+const main = () => {
+  const r = spawnSync('npx', ['react-native', 'config'], {
+    cwd: process.cwd(),
+    encoding: 'utf-8',
+    shell: true,
+  });
+  if (r.status !== 0) {
+    process.stderr.write(r.stderr || 'react-native config failed');
+    process.exit(1);
+  }
+  const out = r.stdout || '',
+    idx = out.indexOf('{');
+  if (idx < 0) {
+    process.stderr.write('react-native config output has no JSON:\n' + out);
+    process.exit(1);
+  }
+  process.stdout.write(out.slice(idx));
+};
 
-main().catch(err => {
-  process.stderr.write((err && err.stack) || String(err)), process.exit(1);
-});
+main();

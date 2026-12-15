@@ -67,9 +67,15 @@
 │   ├── metro.config.js           # Metro 配置(watchFolders / nodeModulesPaths)
 │   ├── mobileApp.runtime.d.ts    # App.tsx 里 import 的类型声明(运行时由 CLI 生成 .ts)
 │   ├── package.json              # RN 工程依赖清单
+│   ├── react-native.config.js    # RN CLI 配置(显式声明 packageName,供 autolinking)
 │   ├── .prettierrc.js
 │   ├── Gemfile
 │   └── .watchmanconfig          # watchman 文件监控配置(详见下方说明)
+│
+├── patches/                      # 定制点补丁集(升级 RN/AGP 后重新应用,详见 Android构建指南 5.4)
+│   ├── apply-patches.ps1         # 覆盖脚本(-DryRun 预演 / -Target 指定目录)
+│   ├── PATCHES.md                # 定制点清单 + 升级复查步骤
+│   └── files/                    # 各定制文件完整当前版本,按相对路径覆盖回 template
 │
 ├── 非导出略...
 ├── 自定义libnode指南.md           # 自编译 libnode.so 的完整流程

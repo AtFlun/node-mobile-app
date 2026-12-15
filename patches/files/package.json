@@ -1,0 +1,21 @@
+{
+  "name": "node-mobile-app-build",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "_comment": "版本号由 @flun/node-mobile-app 在 copyTemplate 阶段从主包同步;此处 \"*\" 仅为占位;",
+  "dependencies": {
+    "react": "*",
+    "react-native": "*",
+    "@flun/nodejs-mobile-react-native": "*",
+    "react-native-webview": "*"
+  },
+  "devDependencies": {
+    "@react-native/community-cli-plugin": "*"
+  },
+  "scripts": {
+    "android": "react-native run-android",
+    "ios": "react-native run-ios",
+    "start": "react-native start"
+  }
+}

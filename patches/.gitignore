@@ -1,0 +1,20 @@
+# patches/ 本身纳入版本控制(files/ apply 脚本 PATCHES.md 都是资产)
+# 这里只忽略运行/升级过程产生的临时与生成物
+
+# apply 脚本的备份文件
+*.bak
+*.orig
+
+# 严格 unified diff 生成物(默认用整文件覆盖,不提交 .patch)
+*.patch
+*.diff
+
+# 升级比对时的临时上游模板目录
+upstream/
+tmp/
+.tmp/
+
+# OS/编辑器
+.DS_Store
+Thumbs.db
+*.swp
