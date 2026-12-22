@@ -1,7 +1,7 @@
 import chalk from 'chalk';
 import fs from 'fs';
 import path from 'path';
-import { writeIfChanged } from './utils.js';
+import { ensureDir, writeIfChanged } from './utils.js';
 
 // 把字符串中所有非 ASCII 字符转成 \uXXXX(Java Properties 规范)
 // gradle.properties 按 ISO-8859-1 读取,无法改为 UTF-8
@@ -70,13 +70,11 @@ const patchAndroidConfig = (buildDir, config) => {
     const ct = a.usesCleartextTraffic !== false ? 'true' : 'false';
 
     // manifest 根标签加 xmlns:tools
-    if (!c.includes('xmlns:tools=')) {
+    if (!c.includes('xmlns:tools='))
       c = c.replace(
-        /<manifest\s+xmlns:android="[^"]*"/,
-        '<manifest xmlns:android="http://schemas.android.com/apk/res/android" ' +
-        'xmlns:tools="http://schemas.android.com/tools"'
+        /<manifest\s+xmlns:android="[^"]*"/, '<manifest xmlns:android="http://schemas.android.com/apk/res/android" ' +
+      'xmlns:tools="http://schemas.android.com/tools"'
       );
-    }
     // 替换占位符值为实际值
     c = c.replace(/android:usesCleartextTraffic="\$\{usesCleartextTraffic\}"/, `android:usesCleartextTraffic="${ct}"`);
     // application 标签加 tools:replace
@@ -104,6 +102,80 @@ const patchAndroidConfig = (buildDir, config) => {
 };
 
 /**
+ * 把 appShortcuts 写入 Android 工程:
+ *   - res/xml/shortcuts.xml:每个 shortcut 一个 <shortcut>
+ *   - res/values/strings.xml:每个 shortcut 一个 shortcut_<i>_short 字符串资源
+ *   - AndroidManifest.xml:MainActivity 加 node-mobile-app scheme 的 intent-filter + meta-data
+ * appShortcuts 为空时不做任何改动
+ * >查看定义:@see {@link patchAndroidShortcuts}
+ * @param {string} buildDir 构建目录
+ * @param {object} config 用户配置
+ * @returns {void}
+ */
+const patchAndroidShortcuts = (buildDir, config) => {
+  const shortcuts = config.appShortcuts || [];
+  if (shortcuts.length === 0) return;
+
+  const resDir = path.join(buildDir, 'android', 'app', 'src', 'main', 'res'), xmlDir = path.join(resDir, 'xml'),
+    shortcutsXmlFile = path.join(xmlDir, 'shortcuts.xml'), stringsFile = path.join(resDir, 'values', 'strings.xml'),
+    manifestFile = path.join(buildDir, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
+
+  ensureDir(xmlDir);
+  const lines = [
+    '<?xml version="1.0" encoding="utf-8"?>', '<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">'
+  ];
+  shortcuts.forEach((sc, i) => {
+    lines.push('    <shortcut');
+    lines.push('        android:shortcutId="' + escapeXml(sc.id) + '"');
+    lines.push('        android:enabled="true"');
+    lines.push('        android:icon="@mipmap/ic_launcher"');
+    lines.push('        android:shortcutShortLabel="@string/shortcut_' + i + '_short">');
+    lines.push('        <intent');
+    lines.push('            android:action="android.intent.action.VIEW"');
+    lines.push('            android:targetPackage="' + escapeXml(config.appId) + '"');
+    lines.push('            android:targetClass="' + escapeXml(config.appId) + '.MainActivity"');
+    lines.push('            android:data="node-mobile-app://shortcut/' + encodeURIComponent(sc.id) + '" />');
+    lines.push('    </shortcut>');
+  });
+  lines.push('</shortcuts>');
+  writeIfChanged(shortcutsXmlFile, lines.join('\n'));
+
+  if (fs.existsSync(stringsFile)) {
+    let c = fs.readFileSync(stringsFile, 'utf-8');
+    c = c.replace(/^[ \t]*<string name="shortcut_\d+_short">[^<]*<\/string>[ \t]*\r?\n/gm, '');
+    const strLines = shortcuts.map((sc, i) =>
+      '    <string name="shortcut_' + i + '_short">' + escapeXml(sc.title) + '</string>'
+    ).join('\n');
+    c = c.replace(/(\n?\s*<\/resources>)/, '\n' + strLines + '$1');
+    writeIfChanged(stringsFile, c);
+  }
+
+  if (fs.existsSync(manifestFile)) {
+    let c = fs.readFileSync(manifestFile, 'utf-8');
+    c = c.replace(
+      /\s*<intent-filter>[\s\S]*?android:scheme="node-mobile-app"[\s\S]*?<\/intent-filter>/g, '');
+    c = c.replace(/\s*<meta-data android:name="android\.app\.shortcuts"[^>]*\/>/g, '');
+    const block = '\n      <intent-filter>' +
+      '\n        <action android:name="android.intent.action.VIEW" />' +
+      '\n        <category android:name="android.intent.category.DEFAULT" />' +
+      '\n        <category android:name="android.intent.category.BROWSABLE" />' +
+      '\n        <data android:scheme="node-mobile-app" />' +
+      '\n      </intent-filter>' +
+      '\n      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />',
+      before = c;
+    c = c.replace(
+      /(<activity[^>]*android:name="\.MainActivity"[\s\S]*?)(\n\s*<\/activity>)/,
+      '$1' + block + '$2'
+    );
+    if (c === before)
+      console.warn(chalk.yellow('  ⚠️  未匹配到 MainActivity 插入位置,快捷方式 manifest 未注入'));
+    writeIfChanged(manifestFile, c);
+  }
+
+  console.log(chalk.green('    ✓ Android 快捷方式:' + shortcuts.length + ' 项'));
+};
+
+/**
  * 把 mobileAppConfig.js 里的应用信息写入 buildDir 的 RN 工程
  *   - android/app/build.gradle: namespace / applicationId / versionCode / versionName
  *   - app.json: name / displayName
@@ -119,8 +191,7 @@ const patchAppConfig = (buildDir, userProjectDir, config) => {
   const appName = resolveAppName(userProjectDir, config), appId = config.appId,
     versionCode = config.versionCode, versionName = config.versionName,
     gradleFile = path.join(buildDir, 'android', 'app', 'build.gradle'), appJsonFile = path.join(buildDir, 'app.json'),
-    stringsFile = path.join(buildDir, 'android', 'app', 'src', 'main', 'res', 'values', 'strings.xml'),
-    ktFiles = [
+    stringsFile = path.join(buildDir, 'android', 'app', 'src', 'main', 'res', 'values', 'strings.xml'), ktFiles = [
       path.join(buildDir, 'android', 'app', 'src', 'main', 'java', 'com', 'myapp', 'MainActivity.kt'),
       path.join(buildDir, 'android', 'app', 'src', 'main', 'java', 'com', 'myapp', 'MainApplication.kt')
     ];
@@ -156,7 +227,7 @@ const patchAppConfig = (buildDir, userProjectDir, config) => {
     writeIfChanged(f, c);
   }
 
-  // 5. react-native.config.js: packageName(RN autolinking 生成 ReactNativeApplicationEntryPoint 读它,漏改导致 com.example.app 不存在)
+  // 5. react-native.config.js packageName: RN autolinking 读它,漏改会导致 com.example.app 不存在
   const rnConfigFile = path.join(buildDir, 'react-native.config.js');
   if (fs.existsSync(rnConfigFile)) {
     let c = fs.readFileSync(rnConfigFile, 'utf-8');
@@ -183,14 +254,13 @@ const patchIcon = async (buildDir, userProjectDir, config) => {
   const iconAbs = path.resolve(userProjectDir, iconPath);
   if (!fs.existsSync(iconAbs)) return console.warn(chalk.yellow('  ⚠️  图标文件不存在,保持默认: ' + iconAbs));
 
-  const { default: sharp } = await import('sharp'),
-    densities = [
-      { dir: 'mipmap-mdpi', size: 48 },
-      { dir: 'mipmap-hdpi', size: 72 },
-      { dir: 'mipmap-xhdpi', size: 96 },
-      { dir: 'mipmap-xxhdpi', size: 144 },
-      { dir: 'mipmap-xxxhdpi', size: 192 }
-    ], resDir = path.join(buildDir, 'android', 'app', 'src', 'main', 'res');
+  const { default: sharp } = await import('sharp'), densities = [
+    { dir: 'mipmap-mdpi', size: 48 },
+    { dir: 'mipmap-hdpi', size: 72 },
+    { dir: 'mipmap-xhdpi', size: 96 },
+    { dir: 'mipmap-xxhdpi', size: 144 },
+    { dir: 'mipmap-xxxhdpi', size: 192 }
+  ], resDir = path.join(buildDir, 'android', 'app', 'src', 'main', 'res');
 
   for (const { dir, size } of densities) {
     const targetDir = path.join(resDir, dir);
@@ -313,19 +383,18 @@ const patchIosIcon = async (buildDir, userProjectDir, config) => {
   const iconDir = path.join(buildDir, 'ios', 'MyApp', 'Images.xcassets', 'AppIcon.appiconset');
   if (!fs.existsSync(iconDir)) return;
 
-  const { default: sharp } = await import('sharp'),
-    // Apple 规范:每项 (idiom, size, scale) 对应的像素尺寸与文件名
-    variants = [
-      { idiom: 'iphone', size: '20x20', scale: '2x', px: 40, name: 'Icon-App-20x20@2x.png' },
-      { idiom: 'iphone', size: '20x20', scale: '3x', px: 60, name: 'Icon-App-20x20@3x.png' },
-      { idiom: 'iphone', size: '29x29', scale: '2x', px: 58, name: 'Icon-App-29x29@2x.png' },
-      { idiom: 'iphone', size: '29x29', scale: '3x', px: 87, name: 'Icon-App-29x29@3x.png' },
-      { idiom: 'iphone', size: '40x40', scale: '2x', px: 80, name: 'Icon-App-40x40@2x.png' },
-      { idiom: 'iphone', size: '40x40', scale: '3x', px: 120, name: 'Icon-App-40x40@3x.png' },
-      { idiom: 'iphone', size: '60x60', scale: '2x', px: 120, name: 'Icon-App-60x60@2x.png' },
-      { idiom: 'iphone', size: '60x60', scale: '3x', px: 180, name: 'Icon-App-60x60@3x.png' },
-      { idiom: 'ios-marketing', size: '1024x1024', scale: '1x', px: 1024, name: 'Icon-App-1024x1024@1x.png' },
-    ], contentsFile = path.join(iconDir, 'Contents.json'),
+  // Apple 规范:每项 (idiom, size, scale) 对应的像素尺寸与文件名
+  const { default: sharp } = await import('sharp'), variants = [
+    { idiom: 'iphone', size: '20x20', scale: '2x', px: 40, name: 'Icon-App-20x20@2x.png' },
+    { idiom: 'iphone', size: '20x20', scale: '3x', px: 60, name: 'Icon-App-20x20@3x.png' },
+    { idiom: 'iphone', size: '29x29', scale: '2x', px: 58, name: 'Icon-App-29x29@2x.png' },
+    { idiom: 'iphone', size: '29x29', scale: '3x', px: 87, name: 'Icon-App-29x29@3x.png' },
+    { idiom: 'iphone', size: '40x40', scale: '2x', px: 80, name: 'Icon-App-40x40@2x.png' },
+    { idiom: 'iphone', size: '40x40', scale: '3x', px: 120, name: 'Icon-App-40x40@3x.png' },
+    { idiom: 'iphone', size: '60x60', scale: '2x', px: 120, name: 'Icon-App-60x60@2x.png' },
+    { idiom: 'iphone', size: '60x60', scale: '3x', px: 180, name: 'Icon-App-60x60@3x.png' },
+    { idiom: 'ios-marketing', size: '1024x1024', scale: '1x', px: 1024, name: 'Icon-App-1024x1024@1x.png' },
+  ], contentsFile = path.join(iconDir, 'Contents.json'),
     contents = {
       images: variants.map(v => ({ idiom: v.idiom, scale: v.scale, size: v.size, filename: v.name, })),
       info: { author: 'xcode', version: 1 }
@@ -342,6 +411,101 @@ const patchIosIcon = async (buildDir, userProjectDir, config) => {
 };
 
 /**
+ * 把 appShortcuts 写入 iOS 工程:
+ *   - Info.plist:CFBundleURLTypes(node-mobile-app scheme) + UIApplicationShortcutItems
+ *   - AppDelegate.swift:import React_RCTLinking;冷启动 didFinishLaunching 识别 shortcutItem;
+ *     热启动 performActionFor 转发到 RCTLinkingManager
+ * appShortcuts 为空时不做任何改动
+ * >查看定义:@see {@link patchIosShortcuts}
+ * @param {string} buildDir 构建目录
+ * @param {object} config 用户配置
+ * @returns {void}
+ */
+const patchIosShortcuts = (buildDir, config) => {
+  const shortcuts = config.appShortcuts || [];
+  if (shortcuts.length === 0) return;
+
+  const iosDir = path.join(buildDir, 'ios');
+  if (!fs.existsSync(iosDir)) return;
+
+  const [plist, appDelegate] = ['Info.plist', 'AppDelegate.swift'].map(file => path.join(iosDir, 'MyApp', file));
+  if (fs.existsSync(plist)) {
+    let c = fs.readFileSync(plist, 'utf-8');
+    c = c.replace(
+      new RegExp('\\s*<key>CFBundleURLTypes</key>\\s*<array>\\s*<dict>\\s*<key>CFBundleURLSchemes' +
+        '</key>\\s*<array>[\\s\\S]*?</array>\\s*</dict>\\s*</array>'),
+      ''
+    );
+    c = c.replace(/\s*<key>UIApplicationShortcutItems<\/key>\s*<array>[\s\S]*?<\/array>/, '');
+
+    const urlTypesBlock = [
+      '<key>CFBundleURLTypes</key>',
+      '        <array>',
+      '                <dict>',
+      '                        <key>CFBundleURLSchemes</key>',
+      '                        <array>',
+      '                                <string>node-mobile-app</string>',
+      '                        </array>',
+      '                </dict>',
+      '        </array>',
+    ].join('\n'),
+      shortcutItems = shortcuts.map(sc => [
+        '                <dict>',
+        '                        <key>UIApplicationShortcutItemType</key>',
+        '                        <string>' + escapeXml(sc.id) + '</string>',
+        '                        <key>UIApplicationShortcutItemTitle</key>',
+        '                        <string>' + escapeXml(sc.title) + '</string>',
+        '                </dict>',
+      ].join('\n')).join('\n'),
+      shortcutBlock = [
+        '<key>UIApplicationShortcutItems</key>',
+        '        <array>',
+        shortcutItems,
+        '        </array>',
+      ].join('\n');
+
+    c = c.replace(/(\n<\/dict>\n<\/plist>)/, '\n        ' + urlTypesBlock + '\n        ' + shortcutBlock + '$1');
+    writeIfChanged(plist, c);
+  }
+
+  if (fs.existsSync(appDelegate)) {
+    let c = fs.readFileSync(appDelegate, 'utf-8');
+
+    if (!c.includes('import React_RCTLinking')) c = c.replace(/(import React\n)/, '$1import React_RCTLinking\n');
+    if (!c.includes('performActionFor shortcutItem'))
+      c = c.replace(
+        /(\n  var reactNativeFactory: RCTReactNativeFactory\?\n)/,
+        '$1\n' +
+        '  func application(\n' +
+        '    _ application: UIApplication,\n' +
+        '    performActionFor shortcutItem: UIApplicationShortcutItem,\n' +
+        '    completionHandler: @escaping (Bool) -> Void\n' +
+        '  ) {\n' +
+        '    if let url = URL(string: "node-mobile-app://shortcut/\\(shortcutItem.type)") {\n' +
+        '      RCTLinkingManager.application(application, open: url, options: [:])\n' +
+        '    }\n' +
+        '    completionHandler(true)\n' +
+        '  }\n'
+      );
+
+    if (!c.includes('launchOptions?[.shortcutItem]'))
+      c = c.replace(
+        /(\n    factory\.startReactNative\()/,
+        '\n    if let shortcutItem = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem {\n' +
+        '      if let url = URL(string: "node-mobile-app://shortcut/\\(shortcutItem.type)") {\n' +
+        '        RCTLinkingManager.application(application, open: url, options: [:])\n' +
+        '      }\n' +
+        '    }\n' +
+        '$1'
+      );
+
+    writeIfChanged(appDelegate, c);
+  }
+
+  console.log(chalk.green('    ✓ iOS 快捷方式:' + shortcuts.length + ' 项'));
+};
+
+/**
  * 按 config.android.mavenRepositories 重写 settings.gradle 与根 build.gradle 的仓库列表
  * - 未配置(null)时保持模板原样
  * - 配置时按数组顺序写入,替换原有 maven/google/mavenCentral 条目
@@ -353,9 +517,8 @@ const patchIosIcon = async (buildDir, userProjectDir, config) => {
 const patchMavenRepositories = (buildDir, config) => {
   const repos = config && config.android && config.android.mavenRepositories;
   if (!Array.isArray(repos) || repos.length === 0) return;
-  const body = repos.map(u => "        maven { url '" + u + "' }").join('\n');
-
-  const settingsFile = path.join(buildDir, 'android', 'settings.gradle');
+  const body = repos.map(u => "        maven { url '" + u + "' }").join('\n'),
+    settingsFile = path.join(buildDir, 'android', 'settings.gradle');
   if (fs.existsSync(settingsFile)) {
     const src = fs.readFileSync(settingsFile, 'utf-8'),
       next = src.replace(/(pluginManagement\s*\{\s*repositories\s*\{)[\s\S]*?(\n    \})/, '$1\n' + body + '$2');
@@ -472,6 +635,6 @@ const resolveAppName = (userProjectDir, config) => {
 };
 
 export {
-  escapeKotlinString, escapeSwiftString, patchAndroidConfig, patchAppConfig, patchIcon, patchIosConfig,
-  patchIosIcon, patchMavenRepositories, patchSigning, resolveAppName
+  escapeKotlinString, escapeSwiftString, patchAndroidConfig, patchAndroidShortcuts, patchAppConfig, patchIcon,
+  patchIosConfig, patchIosIcon, patchIosShortcuts, patchMavenRepositories, patchSigning, resolveAppName
 };

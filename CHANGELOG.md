@@ -1,4 +1,11 @@
 # 变更日志
+
+## [4.6.0] - 2026-12-20 00:00
+### 新增
+- 新增 `appShortcuts` 配置:长按桌面图标弹出快捷方式菜单(Android 静态快捷方式 / iOS UIApplicationShortcutItems),
+  点击后 App 加载 `http://127.0.0.1:<port> + path`;最多 4 项,id / title / path 三字段,图标使用 App 主图标;
+- `template/App.tsx` 增加 Linking 处理:冷启动 `getInitialURL`、热启动 `addEventListener('url')`,
+  解析 `node-mobile-app://shortcut/<id>` 后拼到服务地址;服务未就绪时先暂存 path,就绪后再拼接;
 ## [4.5.1] - 2026-12-19 21:50
 ### 修复
 - 修复 node-v26.14.0 产物更新为 '26.15.0" 没有成功的问题;

@@ -1,6 +1,6 @@
 import * as NodeMobile from '@flun/nodejs-mobile-react-native';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import runtime from './mobileApp.runtime';
 
@@ -21,6 +21,21 @@ const resolveBgColor = (bg: string | { light: string; dark: string }, theme: str
 };
 
 /**
+ * 从 deep link URL 提取快捷方式 path
+ * 约定:node-mobile-app://shortcut/<id>,id 对应 runtime.appShortcuts[i].id
+ * @param {string|null} url deep link URL
+ * @returns {string|null} 匹配到的 path,无匹配返回 null
+ */
+const extractShortcutPath = (url: string | null): string | null => {
+  if (!url) return null;
+  const m = url.match(/^node-mobile-app:\/\/shortcut\/(.+)$/);
+  if (!m) return null;
+  let id = m[1];
+  try { id = decodeURIComponent(id); } catch { /* 保持原样 */ }
+  const sc = runtime.appShortcuts.find((s) => s.id === id);
+  return sc ? sc.path : null;
+};
+/**
  * 应用根组件:启动 Node 服务,按消息切换 loading / 错误页 / WebView
  * >查看定义:@see {@link App}
  * @returns {JSX.Element} 当前状态对应的视图
@@ -29,6 +44,7 @@ const App = () => {
   const systemTheme = useColorScheme(),
     [url, setUrl] = useState<string | null>(null), [failedReason, setFailedReason] = useState<string | null>(null),
     [showDetail, setShowDetail] = useState(false),
+    baseUrlRef = useRef<string | null>(null), pendingPathRef = useRef<string | null>(null),
     styles = StyleSheet.create({
       fill: { flex: 1 },
       loading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
@@ -56,9 +72,12 @@ const App = () => {
     const listener = (msg: unknown) => {
       if (typeof msg !== 'string') return;
       if (msg.startsWith('Node started on ')) {
-        const target = msg.slice('Node started on '.length).trim();
+        const base = msg.slice('Node started on '.length).trim(),
+          pending = pendingPathRef.current;
+        baseUrlRef.current = base;
+        pendingPathRef.current = null;
         setFailedReason(null);
-        setUrl(target);
+        setUrl(pending ? base + pending : base);
       } else if (msg.startsWith('Node failed: ')) {
         const reason = msg.slice('Node failed: '.length).trim();
         setFailedReason(reason);
@@ -69,6 +88,21 @@ const App = () => {
     return () => NodeMobile.channel.removeListener('message', listener);
   }, []);
 
+  // 监听快捷方式(deep link):冷启动用 getInitialURL,热启动用 url 事件
+  useEffect(() => {
+    Linking.getInitialURL().then((u) => {
+      const p = extractShortcutPath(u);
+      if (!p) return;
+      if (baseUrlRef.current) setUrl(baseUrlRef.current + p);
+      else pendingPathRef.current = p;
+    });
+    const onUrl = (event: { url: string }) => {
+      const p = extractShortcutPath(event.url);
+      if (p && baseUrlRef.current) setUrl(baseUrlRef.current + p);
+    };
+    const sub = Linking.addEventListener('url', onUrl);
+    return () => sub.remove();
+  }, []);
   // 失败:显示错误页(用户看提示,开发者点开看详情)
   if (failedReason) {
     return (

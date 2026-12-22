@@ -12,8 +12,8 @@ import { generateMainJs, generateRuntime } from '../generate.js';
 import { installUserDeps, patchNodejsMobilePlugin, patchWebViewSsl } from '../install.js';
 import { markVerified } from '../optimize-node-modules.js';
 import {
-  patchAndroidConfig, patchAppConfig, patchIcon, patchIosConfig, patchIosIcon, patchMavenRepositories,
-  patchSigning, resolveAppName
+  patchAndroidConfig, patchAndroidShortcuts, patchAppConfig, patchIcon, patchIosConfig, patchIosIcon,
+  patchIosShortcuts, patchMavenRepositories, patchSigning, resolveAppName
 } from '../patcher.js';
 import { checkIosTools, ensureMac, podInstall, xcodebuildArchive, xcodebuildExport } from '../platform-ios.js';
 import { ensureDir, run, sanitizeFileName, warnGradleDownloadHint } from '../utils.js';
@@ -44,10 +44,10 @@ const runBuild = async (flags) => {
   patchAndroidAbi(buildDir, config);
   patchExtraRnDependencies(buildDir, userProjectDir, config);
   patchAppConfig(buildDir, userProjectDir, config);
-  patchAndroidConfig(buildDir, config), patchMavenRepositories(buildDir, config);
-  patchSigning(buildDir, userProjectDir, config);
+  patchAndroidConfig(buildDir, config), patchAndroidShortcuts(buildDir, config),
+  patchMavenRepositories(buildDir, config), patchSigning(buildDir, userProjectDir, config);
   await patchIcon(buildDir, userProjectDir, config);
-  patchIosConfig(buildDir, userProjectDir, config);
+  patchIosConfig(buildDir, userProjectDir, config), patchIosShortcuts(buildDir, config);
   await patchIosIcon(buildDir, userProjectDir, config);
 
   console.log(chalk.cyan(`\n[3/${total}] 检查缓存指纹`)), checkAndResetCache(buildDir, userProjectDir, config, PKG_ROOT);

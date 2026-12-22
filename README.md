@@ -454,6 +454,19 @@ signing: {
 | `keepFiles`           | `string[]` | `[]` | 不重置的模板文件(路径相对 `node-mobile-app-build/`) |
 | `extraRnDependencies` | `string[]` | `[]` | 额外 RN 原生依赖包名(需先安装在你的开发字段中)      |
 
+### 长按图标快捷方式
+
+`appShortcuts` 声明长按桌面图标弹出的快捷菜单项(Android 静态快捷方式 / iOS UIApplicationShortcutItems):
+
+| 字段    | 类型     | 说明                                                |
+| ------- | -------- | --------------------------------------------------- |
+| `id`    | `string` | 必填,唯一标识(用于 deep link,建议英文小写+下划线) |
+| `title` | `string` | 必填,菜单项显示文字                                |
+| `path`  | `string` | 必填,以 `/` 开头,点击后拼接到服务地址后加载         |
+
+最多 4 项(系统限制);图标使用 App 主图标,暂不支持自定义图标.点击后 App 加载 `http://127.0.0.1:<port> + path`.
+
+---
 ### 排除 / 白名单
 
 | 字段           | 说明                                                                       |

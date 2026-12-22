@@ -108,6 +108,7 @@ const generateRuntime = (buildDir, config) => {
       mixedContentMode: config.webview.mixedContentMode,
       backgroundColor: config.webview.backgroundColor
     },
+    appShortcuts: config.appShortcuts || [],
   }, content = `// 自动生成,请勿手改\nexport default ${JSON.stringify(data, null, 2)} as const;\n`,
     changed = writeIfChanged(path.join(buildDir, 'mobileApp.runtime.ts'), content);
   console.log(chalk.green(changed ? '    ✓ 已生成 mobileApp.runtime.ts' : '    ✓ mobileApp.runtime.ts 无变化'));

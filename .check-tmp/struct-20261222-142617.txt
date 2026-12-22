@@ -1,0 +1,23 @@
+MethodInvocationException: C:\Scripts\read-js-structure.ps1:4
+Line |
+   4 |  $b = [System.IO.File]::ReadAllBytes($Path)
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | 调用“ReadAllBytes”并传入“1”个参数时发生异常：“Could not find file 'C:\Users\flun\mobileAppConfig.js'.”
+
+MethodInvocationException: C:\Scripts\read-js-structure.ps1:5
+Line |
+   5 |  $L = [System.Text.Encoding]::UTF8.GetString($b) -split "`n"
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | 调用“GetString”并传入“1”个参数时发生异常：“Value cannot be null. (Parameter 'bytes')”
+
+########## .\mobileAppConfig.js
+InvalidOperation: C:\Scripts\read-js-structure.ps1:7
+Line |
+   7 |  … =$((@($b | Where-Object { $_ -eq 13 })).Count) 末尾换行=$($b[-1] -eq 10)"
+     |                                                          ~~~~~~~~~~~~~
+     | 不能为空数组建立索引。
+
+字节=0 行数=0 CR=0 末尾换行=
+===== 导入区 =====
+===== 导出区 =====
+===== 导出名 -> 本地声明 =====

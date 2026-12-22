@@ -58,6 +58,7 @@ const DEFAULT_CONFIG = {
   },
   keepFiles: [],
   extraRnDependencies: [],
+  appShortcuts: [],
   excludeFiles: [
     '.git/', '.vscode/', '.idea/', '.vs/',
     'node_modules/', 'sessions/', 'users.json', '.env',
@@ -138,6 +139,24 @@ const validateConfig = (config, userProjectDir) => {
   else if (Array.isArray(config.android.mavenRepositories)) {
     const bad = config.android.mavenRepositories.filter(u => typeof u !== 'string' || !/^https?:\/\//.test(u));
     if (bad.length) errors.push('android.mavenRepositories 存在非 http(s) 地址: ' + bad.join(', '));
+  }
+  // appShortcuts 校验
+  if (config.appShortcuts != null && !Array.isArray(config.appShortcuts))
+    errors.push('appShortcuts 必须是数组');
+  else if (Array.isArray(config.appShortcuts)) {
+    if (config.appShortcuts.length > 4) errors.push('appShortcuts 最多 4 项(系统限制)');
+    const seen = new Set();
+    config.appShortcuts.forEach((sc, i) => {
+      if (!sc || typeof sc !== 'object') {
+        errors.push('appShortcuts[' + i + '] 必须是对象'); return;
+      }
+      if (typeof sc.id !== 'string' || !sc.id) errors.push('appShortcuts[' + i + '].id 必填');
+      else if (seen.has(sc.id)) errors.push('appShortcuts[' + i + '].id 重复: ' + sc.id);
+      else seen.add(sc.id);
+      if (typeof sc.title !== 'string' || !sc.title) errors.push('appShortcuts[' + i + '].title 必填');
+      if (typeof sc.path !== 'string' || !sc.path.startsWith('/'))
+        errors.push('appShortcuts[' + i + '].path 必须以 / 开头: ' + sc.path);
+    });
   }
   if (errors.length) {
     errors.forEach(e => console.error(chalk.red('  - ' + e)));

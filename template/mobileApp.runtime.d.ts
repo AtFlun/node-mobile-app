@@ -12,5 +12,10 @@ declare const runtime: {
     //   { light: '#fff', dark: '#000' } → 按系统主题切换
     backgroundColor: string | { light: string; dark: string };
   };
+  appShortcuts: ReadonlyArray<{
+    id: string;
+    title: string;
+    path: string;
+  }>;
 };
 export default runtime;
