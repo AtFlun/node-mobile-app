@@ -72,8 +72,7 @@ const runBuild = async (flags) => {
     xcodebuildArchive(buildDir, config, release, userProjectDir);
 
     const ipaPath = xcodebuildExport(buildDir, config, release, outDir, userProjectDir),
-      dstName = `${safeName}-${config.versionName}-${release ? 'release' : 'debug'}.ipa`,
-      dst = path.join(outDir, dstName);
+      dstName = `${safeName}-${config.versionName}-${release ? 'release' : 'debug'}.ipa`, dst = path.join(outDir, dstName);
     fs.copyFileSync(ipaPath, dst), console.log(chalk.green('\n✅ 打包完成'));
 
     const mb = (fs.statSync(dst).size / 1024 / 1024).toFixed(1);

@@ -16,8 +16,7 @@ import { writeIfChanged } from './utils.js';
  */
 const generateMainJs = (targetDir, config, moduleType) => {
   const entry = config.serverPath.startsWith('./') ? config.serverPath : './' + config.serverPath,
-    entryLabel = config.serverPath, hb = config.advanced.heartbeatInterval,
-    body = `(async () => {
+    entryLabel = config.serverPath, hb = config.advanced.heartbeatInterval, body = `(async () => {
     const rn_bridge = require('rn-bridge'), net = require('net'), https = require('https'),
     USER_ENTRY = ${JSON.stringify(entry)}, ENTRY_LABEL = ${JSON.stringify(entryLabel)}, START_TIMEOUT_MS = 5000;
 
