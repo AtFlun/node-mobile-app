@@ -151,13 +151,17 @@ const mobileAppConfig = {
   // 点击后 App 加载 base URL + path,即 http://127.0.0.1:<port> + path
   // - id:   必填,唯一标识(用于 deep link,建议英文小写+下划线)
   // - title:必填,菜单里显示的文字
+  // - longLabel:必填,菜单里显示的长文字
+  // - icon: 可选,菜单里显示的图标(相对用户项目根目录的 PNG,建议 96x96)
+  // - enabled:可选,是否启用(默认 true)
   // - path: 必填,以 / 开头,点击后拼接在服务地址后面
   // 最多 4 项(Android 静态快捷方式与 iOS 均限制 4 个)
-  // 图标使用 App 主图标,暂不支持自定义图标
-  // 默认入口 cli-assets/server.js 已内置 /settings、/profile 两个示例路由,取消下方注释即可验证
+  // 默认入口 cli-assets/server.js 已内置示例路由,取消下方注释即可验证或自定义修改
   appShortcuts: [
-    // { id: 'settings', title: '设置', path: '/settings' },
-    // { id: 'profile', title: '我的', path: '/profile' },
+    // { id: 'settings', title: '示例快捷跳转1', longLabel: '示例快捷跳转1·设置页', icon: null, enabled: true, path: '/settings' },
+    // { id: 'profile', title: '示例快捷跳转2', longLabel: '示例快捷跳转2·我的页', icon: null, enabled: true, path: '/profile' },
+    // { id: 'orders', title: '示例快捷跳转3', longLabel: '示例快捷跳转3·订单页', icon: null, enabled: true, path: '/orders' },
+    // { id: 'help', title: '示例快捷跳转4', longLabel: '示例快捷跳转4·帮助反馈', icon: null, enabled: true, path: '/help' },
   ],
 
   // ===== 桌面小部件(快捷跳转)=====
@@ -166,13 +170,13 @@ const mobileAppConfig = {
   appWidget: {
     enabled: true,
     label: '快捷方式',
-    description: '快捷跳转小部件',
+    description: '添加小部件',
     minWidth: 110,
     minHeight: 40,
     resizeMode: 'horizontal',
     items: [
       { id: 'w-settings', title: '设置', path: '/settings' },
-      { id: 'w-profile',  title: '我的', path: '/profile' },
+      { id: 'w-profile', title: '我的', path: '/profile' },
     ],
   },
   // ===== 排除文件/目录(复制到壳工程时排除) =====
