@@ -58,7 +58,12 @@ const DEFAULT_CONFIG = {
   },
   keepFiles: [],
   extraRnDependencies: [],
-  appShortcuts: [],
+  appShortcuts: [
+    { id: 'settings',   title: '示例快捷跳转1', longLabel: '示例快捷跳转1·设置页',   icon: null, enabled: true,  path: '/settings' },
+    { id: 'profile',    title: '示例快捷跳转2', longLabel: '示例快捷跳转2·我的页',   icon: null, enabled: true,  path: '/profile' },
+    { id: 'orders',     title: '示例快捷跳转3', longLabel: '示例快捷跳转3·订单页',   icon: null, enabled: true,  path: '/orders' },
+    { id: 'help',       title: '示例快捷跳转4', longLabel: '示例快捷跳转4·帮助反馈', icon: null, enabled: true,  path: '/help' }
+  ],
   excludeFiles: [
     '.git/', '.vscode/', '.idea/', '.vs/',
     'node_modules/', 'sessions/', 'users.json', '.env',
@@ -154,6 +159,9 @@ const validateConfig = (config, userProjectDir) => {
       else if (seen.has(sc.id)) errors.push('appShortcuts[' + i + '].id 重复: ' + sc.id);
       else seen.add(sc.id);
       if (typeof sc.title !== 'string' || !sc.title) errors.push('appShortcuts[' + i + '].title 必填');
+      if (sc.longLabel != null && typeof sc.longLabel !== 'string') errors.push('appShortcuts[' + i + '].longLabel 必须是字符串');
+      if (sc.icon != null && (typeof sc.icon !== 'string' || !/^@(drawable|mipmap)\//.test(sc.icon))) errors.push('appShortcuts[' + i + '].icon 需为 @drawable/ 或 @mipmap/ 引用');
+      if (sc.enabled != null && typeof sc.enabled !== 'boolean') errors.push('appShortcuts[' + i + '].enabled 必须是布尔值');
       if (typeof sc.path !== 'string' || !sc.path.startsWith('/'))
         errors.push('appShortcuts[' + i + '].path 必须以 / 开头: ' + sc.path);
     });

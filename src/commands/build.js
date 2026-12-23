@@ -9,6 +9,7 @@ import {
 } from '../copy.js';
 import { checkAndResetCache } from '../fingerprint.js';
 import { generateMainJs, generateRuntime } from '../generate.js';
+import { patchAndroidWidget } from '../patcher-widget.js';
 import { installUserDeps, patchNodejsMobilePlugin, patchWebViewSsl } from '../install.js';
 import { markVerified } from '../optimize-node-modules.js';
 import {
@@ -44,7 +45,7 @@ const runBuild = async (flags) => {
   patchAndroidAbi(buildDir, config);
   patchExtraRnDependencies(buildDir, userProjectDir, config);
   patchAppConfig(buildDir, userProjectDir, config);
-  patchAndroidConfig(buildDir, config), patchAndroidShortcuts(buildDir, config),
+  patchAndroidConfig(buildDir, config), patchAndroidShortcuts(buildDir, config), patchAndroidWidget(buildDir, config),
   patchMavenRepositories(buildDir, config), patchSigning(buildDir, userProjectDir, config);
   await patchIcon(buildDir, userProjectDir, config);
   patchIosConfig(buildDir, userProjectDir, config), patchIosShortcuts(buildDir, config);

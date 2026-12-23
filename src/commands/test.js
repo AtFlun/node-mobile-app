@@ -11,10 +11,12 @@ import {
 } from '../copy.js';
 import { checkAndResetCache } from '../fingerprint.js';
 import { generateMainJs, generateRuntime } from '../generate.js';
+import { patchAndroidWidget } from '../patcher-widget.js';
 import { installUserDeps, patchNodejsMobilePlugin, patchWebViewSsl } from '../install.js';
 import { markVerified } from '../optimize-node-modules.js';
 import {
-  patchAndroidConfig, patchAppConfig, patchIcon, patchIosConfig, patchIosIcon, patchMavenRepositories,
+  patchAndroidConfig, patchAndroidShortcuts, patchAppConfig, patchIcon, patchIosConfig, patchIosIcon,
+  patchIosShortcuts, patchMavenRepositories,
   patchSigning
 } from '../patcher.js';
 import { checkIosTools, ensureMac, podInstall } from '../platform-ios.js';
@@ -48,9 +50,11 @@ const runTest = async flags => {
   patchExtraRnDependencies(buildDir, userProjectDir, config);
   patchAppConfig(buildDir, userProjectDir, config);
   patchAndroidConfig(buildDir, config), patchMavenRepositories(buildDir, config);
+  patchAndroidShortcuts(buildDir, config);
+  patchAndroidWidget(buildDir, config);
   patchSigning(buildDir, userProjectDir, config);
   await patchIcon(buildDir, userProjectDir, config);
-  patchIosConfig(buildDir, userProjectDir, config);
+  patchIosConfig(buildDir, userProjectDir, config), patchIosShortcuts(buildDir, config);
   await patchIosIcon(buildDir, userProjectDir, config);
 
   console.log(chalk.cyan(`\n[3/${total}] 检查缓存指纹`)), checkAndResetCache(buildDir, userProjectDir, config, PKG_ROOT);

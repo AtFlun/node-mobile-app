@@ -160,6 +160,21 @@ const mobileAppConfig = {
     // { id: 'profile', title: '我的', path: '/profile' },
   ],
 
+  // ===== 桌面小部件(快捷跳转)=====
+  // 长按图标菜单/小部件面板中出现,点击按钮跳转到对应 path
+  // items 留空时默认复用 appShortcuts
+  appWidget: {
+    enabled: true,
+    label: '快捷方式',
+    description: '快捷跳转小部件',
+    minWidth: 110,
+    minHeight: 40,
+    resizeMode: 'horizontal',
+    items: [
+      { id: 'w-settings', title: '设置', path: '/settings' },
+      { id: 'w-profile',  title: '我的', path: '/profile' },
+    ],
+  },
   // ===== 排除文件/目录(复制到壳工程时排除) =====
   excludeFiles: [
     '.git/',

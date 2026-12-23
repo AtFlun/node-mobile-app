@@ -124,12 +124,29 @@ const patchAndroidShortcuts = (buildDir, config) => {
   const lines = [
     '<?xml version="1.0" encoding="utf-8"?>', '<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">'
   ];
+  const SHORTCUT_EXAMPLE_COLORS = ['#3D7EFF', '#12B76A', '#F79009', '#9E77ED'];
   shortcuts.forEach((sc, i) => {
+    let scIcon;
+    if (sc.icon && typeof sc.icon === 'string') {
+      scIcon = sc.icon;
+    } else {
+      const drawableDir = path.join(resDir, 'drawable');
+      ensureDir(drawableDir);
+      const iname = 'ic_shortcut_example_' + (i + 1);
+      const color = SHORTCUT_EXAMPLE_COLORS[i % SHORTCUT_EXAMPLE_COLORS.length];
+      writeIfChanged(path.join(drawableDir, iname + '.xml'),
+        '<?xml version="1.0" encoding="utf-8"?>' + '\n' +
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">' + '\n' +
+        '    <path android:fillColor="' + color + '" android:pathData="M4,2 L20,2 A2,2 0 0 1 22,4 L22,20 A2,2 0 0 1 20,22 L4,22 A2,2 0 0 1 2,20 L2,4 A2,2 0 0 1 4,2 Z"/>' + '\n' +
+        '</vector>' + '\n');
+      scIcon = '@drawable/' + iname;
+    }
     lines.push('    <shortcut');
     lines.push('        android:shortcutId="' + escapeXml(sc.id) + '"');
-    lines.push('        android:enabled="true"');
-    lines.push('        android:icon="@mipmap/ic_launcher"');
-    lines.push('        android:shortcutShortLabel="@string/shortcut_' + i + '_short">');
+    lines.push('        android:enabled="' + (sc.enabled === false ? 'false' : 'true') + '"');
+    lines.push('        android:icon="' + scIcon + '"');
+    lines.push('        android:shortcutShortLabel="@string/shortcut_' + i + '_short"');
+    lines.push('        android:shortcutLongLabel="@string/shortcut_' + i + '_long">');
     lines.push('        <intent');
     lines.push('            android:action="android.intent.action.VIEW"');
     lines.push('            android:targetPackage="' + escapeXml(config.appId) + '"');
@@ -142,9 +159,10 @@ const patchAndroidShortcuts = (buildDir, config) => {
 
   if (fs.existsSync(stringsFile)) {
     let c = fs.readFileSync(stringsFile, 'utf-8');
-    c = c.replace(/^[ \t]*<string name="shortcut_\d+_short">[^<]*<\/string>[ \t]*\r?\n/gm, '');
+    c = c.replace(/^[ \t]*<string name="shortcut_\d+_(?:short|long)">[^<]*<\/string>[ \t]*\r?\n/gm, '');
     const strLines = shortcuts.map((sc, i) =>
-      '    <string name="shortcut_' + i + '_short">' + escapeXml(sc.title) + '</string>'
+      '    <string name="shortcut_' + i + '_short">' + escapeXml(sc.title) + '</string>' + '\n' +
+      '    <string name="shortcut_' + i + '_long">' + escapeXml(sc.longLabel || sc.title) + '</string>'
     ).join('\n');
     c = c.replace(/(\n?\s*<\/resources>)/, '\n' + strLines + '$1');
     writeIfChanged(stringsFile, c);

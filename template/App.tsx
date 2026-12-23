@@ -1,6 +1,6 @@
 import * as NodeMobile from '@flun/nodejs-mobile-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, Linking, NativeModules, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import runtime from './mobileApp.runtime';
 
@@ -40,6 +40,9 @@ const extractShortcutPath = (url: string | null): string | null => {
  * >查看定义:@see {@link App}
  * @returns {JSX.Element} 当前状态对应的视图
  */
+let cachedBaseUrl: string | null = null;
+const ShortcutsMod = (NativeModules as any).DynamicShortcuts as any;
+
 const App = () => {
   const systemTheme = useColorScheme(),
     [url, setUrl] = useState<string | null>(null), [failedReason, setFailedReason] = useState<string | null>(null),
@@ -74,7 +77,7 @@ const App = () => {
       if (msg.startsWith('Node started on ')) {
         const base = msg.slice('Node started on '.length).trim(),
           pending = pendingPathRef.current;
-        baseUrlRef.current = base;
+        baseUrlRef.current = base; cachedBaseUrl = base;
         pendingPathRef.current = null;
         setFailedReason(null);
         setUrl(pending ? base + pending : base);
@@ -85,7 +88,7 @@ const App = () => {
     };
 
     NodeMobile.channel.addListener('message', listener);
-    return () => NodeMobile.channel.removeListener('message', listener);
+    return () => { if (NodeMobile.channel && typeof NodeMobile.channel.removeListener === 'function') { NodeMobile.channel.removeListener('message', listener); } };
   }, []);
 
   // 监听快捷方式(deep link):冷启动用 getInitialURL,热启动用 url 事件
@@ -93,12 +96,12 @@ const App = () => {
     Linking.getInitialURL().then((u) => {
       const p = extractShortcutPath(u);
       if (!p) return;
-      if (baseUrlRef.current) setUrl(baseUrlRef.current + p);
+      const b = baseUrlRef.current || cachedBaseUrl; if (b) setUrl(b + p);
       else pendingPathRef.current = p;
     });
     const onUrl = (event: { url: string }) => {
       const p = extractShortcutPath(event.url);
-      if (p && baseUrlRef.current) setUrl(baseUrlRef.current + p);
+      if (p) { const b = baseUrlRef.current || cachedBaseUrl; if (b) setUrl(b + p); else pendingPathRef.current = p; }
     };
     const sub = Linking.addEventListener('url', onUrl);
     return () => sub.remove();
@@ -133,9 +136,30 @@ const App = () => {
     );
   }
 
-  return (
+  const onWebMessage = (e: any) => {
+      try {
+        const msg = JSON.parse(e.nativeEvent.data || '{}');
+        if (!msg || typeof msg.type !== 'string' || !ShortcutsMod) return;
+        if (msg.type === 'shortcuts:set') ShortcutsMod.setShortcuts(msg.payload, () => {});
+        else if (msg.type === 'shortcuts:remove') ShortcutsMod.removeShortcuts(msg.payload, () => {});
+        else if (msg.type === 'shortcuts:pin') ShortcutsMod.pinShortcut(msg.id, msg.title, msg.path, () => {});
+      } catch (e) { /* 忽略非JSON消息 */ }
+    };
+    const injectedShortcutBridge = `
+      (function(){
+        if (window.NativeShortcuts) return;
+        window.NativeShortcuts = {
+          set: function(list){ window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({type:'shortcuts:set',payload:list})); },
+          remove: function(ids){ window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({type:'shortcuts:remove',payload:ids})); },
+          pin: function(id,title,path){ window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({type:'shortcuts:pin',id:id,title:title,path:path})); }
+        };
+      })();
+    `;
+    return (
     <WebView
       source={{ uri: url }}
+      onMessage={onWebMessage}
+      injectedJavaScript={injectedShortcutBridge}
       style={[styles.fill, { backgroundColor: resolveBgColor(runtime.webview.backgroundColor, systemTheme) }]}
       originWhitelist={['*']}
       javaScriptEnabled={runtime.webview.enableJavaScript}
