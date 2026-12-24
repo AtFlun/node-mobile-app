@@ -158,10 +158,10 @@ const mobileAppConfig = {
   // 最多 4 项(Android 静态快捷方式与 iOS 均限制 4 个)
   // 默认入口 cli-assets/server.js 已内置示例路由,取消下方注释即可验证或自定义修改
   appShortcuts: [
-    // { id: 'settings', title: '示例快捷跳转1', longLabel: '示例快捷跳转1·设置页', icon: null, enabled: true, path: '/settings' },
-    // { id: 'profile', title: '示例快捷跳转2', longLabel: '示例快捷跳转2·我的页', icon: null, enabled: true, path: '/profile' },
-    // { id: 'orders', title: '示例快捷跳转3', longLabel: '示例快捷跳转3·订单页', icon: null, enabled: true, path: '/orders' },
-    // { id: 'help', title: '示例快捷跳转4', longLabel: '示例快捷跳转4·帮助反馈', icon: null, enabled: true, path: '/help' },
+    // { id: 'settings', title: '示例快捷跳转1', longLabel: '快捷跳转1·设置页', icon: null, enabled: true, path: '/settings' },
+    // { id: 'profile', title: '示例快捷跳转2', longLabel: '快捷跳转2·我的页', icon: null, enabled: true, path: '/profile' },
+    // { id: 'orders', title: '示例快捷跳转3', longLabel: '快捷跳转3·订单页', icon: null, enabled: true, path: '/orders' },
+    // { id: 'help', title: '示例快捷跳转4', longLabel: '快捷跳转4·帮助反馈', icon: null, enabled: true, path: '/help' },
   ],
 
   // ===== 桌面小部件(快捷跳转)=====
