@@ -1,5 +1,6 @@
 import path from 'path';
 import fs from 'fs';
+import chalk from 'chalk';
 
 const DEF={label:'快捷方式',description:'快捷跳转小部件',minWidth:110,minHeight:40,resizeMode:'horizontal',widgetCategory:'home_screen'};
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
@@ -32,8 +33,70 @@ function patchReceiver(mf){
   if(c.includes('.ShortcutsWidget'))return;
   const r=['<receiver android:name=".ShortcutsWidget" android:exported="true">',
     '<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>',
-    '<meta-data android:name="android.appwidget.provider" android:resource="@xml/shortcuts_widget_info" /></receiver>'].join('\n      ');
+    '<meta-data android:name="android.appwidget.provider" android:resource="@xml/shortcuts_widget_info" /><meta-data android:name="miuiWidget" android:value="true" /></receiver>'].join('\n      ');
   if(c.includes('</application>')){c=c.replace('</application>','      '+r+'\n  </application>');writeIfChanged(mf,c);}
+}
+function findKt(main,name){
+  const dir=path.join(main,'java'); if(!fs.existsSync(dir))return null;
+  const stack=[dir];
+  while(stack.length){
+    const d=stack.pop();
+    for(const e of fs.readdirSync(d,{withFileTypes:true})){
+      const p=path.join(d,e.name);
+      if(e.isDirectory())stack.push(p);
+      else if(e.name===name)return p;
+    }
+  }
+  return null;
+}
+function patchPinShortcut(main,appId){
+  const xmlDir=path.join(main,'res','xml'),f=path.join(xmlDir,'shortcuts.xml'),mf=path.join(main,'AndroidManifest.xml');
+  let c=fs.existsSync(f)?fs.readFileSync(f,'utf8'):'<?xml version="1.0" encoding="utf-8"?>\n<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">\n</shortcuts>';
+  if(!c.includes('shortcutId="add_widget"')){
+    const item=['    <shortcut android:shortcutId="add_widget" android:enabled="true"',
+      '        android:shortcutShortLabel="@string/shortcut_add_widget_short"',
+      '        android:shortcutLongLabel="@string/shortcut_add_widget_long">',
+      '        <intent android:action="android.intent.action.VIEW"',
+      '            android:targetPackage="'+esc(appId)+'"',
+      '            android:targetClass="'+esc(appId)+'.WidgetPinActivity" />',
+      '    </shortcut>'].join('\n');
+    c=c.replace('</shortcuts>',item+'\n</shortcuts>'); writeIfChanged(f,c);
+  }
+  const sf=path.join(main,'res','values','strings.xml');
+  if(fs.existsSync(sf)){
+    let s=fs.readFileSync(sf,'utf8');
+    if(!s.includes('shortcut_add_widget_short')){
+      const add='    <string name="shortcut_add_widget_short">添加小部件</string>\n    <string name="shortcut_add_widget_long">添加小部件到桌面</string>';
+      s=s.replace('</resources>',add+'\n</resources>'); writeIfChanged(sf,s);
+    }
+  }
+  if(fs.existsSync(mf)){
+    let m=fs.readFileSync(mf,'utf8');
+    if(!m.includes('android.app.shortcuts')){
+      const md='      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />';
+      m=m.replace(/(<activity[^>]*android:name="\.MainActivity"[\s\S]*?)(\n\s*<\/activity>)/,'$1\n'+md+'$2'); writeIfChanged(mf,m);
+    }
+  }
+}
+function patchPinActivity(main,appId){
+  const mf=path.join(main,'AndroidManifest.xml');
+  if(fs.existsSync(mf)){
+    let c=fs.readFileSync(mf,'utf8');
+    if(!c.includes('.WidgetPinActivity')){
+      c=c.replace('</application>','    <activity android:name=".WidgetPinActivity" android:exported="false" />\n  </application>');
+      writeIfChanged(mf,c);
+    }
+    let m2=fs.readFileSync(mf,'utf8');
+    if(!m2.includes('INSTALL_SHORTCUT')){
+      m2=m2.replace(/(<manifest[^>]*>)/,'$1\n  <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />');
+      writeIfChanged(mf,m2);
+    }
+  }
+  for(const name of ['WidgetPinActivity.kt','ShortcutsWidget.kt']){
+    const kf=findKt(main,name); if(!kf)continue;
+    let k=fs.readFileSync(kf,'utf8'),n=k.replace(/^package\s+[\w.]+/m,'package '+appId);
+    if(n!==k)writeIfChanged(kf,n);
+  }
 }
 export function patchAndroidWidget(buildDir,cfg){
   const w=resolve(cfg);
@@ -41,7 +104,7 @@ export function patchAndroidWidget(buildDir,cfg){
   const resDir=path.join(main,'res'),xmlDir=path.join(resDir,'xml'),mf=path.join(main,'AndroidManifest.xml');
   if(!w){console.log('    · Android 小部件:已禁用');return;}
   writeIfChanged(path.join(xmlDir,'shortcuts_widget_info.xml'),infoXml(w));
-  patchStrings(resDir,w); patchReceiver(mf);
-  console.log('    ✓ Android 小部件:'+w.items.length+' 项 · "'+w.label+'"');
+  patchStrings(resDir,w); patchReceiver(mf); patchPinShortcut(main,cfg.appId); patchPinActivity(main,cfg.appId);
+  console.log(chalk.green('    ✓ Android 小部件:'+w.items.length+' 项 · "'+w.label+'"'));
 }
 export default patchAndroidWidget;

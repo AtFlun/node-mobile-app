@@ -59,10 +59,10 @@ const DEFAULT_CONFIG = {
   keepFiles: [],
   extraRnDependencies: [],
   appShortcuts: [
-    { id: 'settings',   title: '示例快捷跳转1', longLabel: '示例快捷跳转1·设置页',   icon: null, enabled: true,  path: '/settings' },
-    { id: 'profile',    title: '示例快捷跳转2', longLabel: '示例快捷跳转2·我的页',   icon: null, enabled: true,  path: '/profile' },
-    { id: 'orders',     title: '示例快捷跳转3', longLabel: '示例快捷跳转3·订单页',   icon: null, enabled: true,  path: '/orders' },
-    { id: 'help',       title: '示例快捷跳转4', longLabel: '示例快捷跳转4·帮助反馈', icon: null, enabled: true,  path: '/help' }
+    { id: 'settings', title: '示例快捷跳转1', longLabel: '快捷跳转1·设置页', icon: null, enabled: true, path: '/settings' },
+    { id: 'profile', title: '示例快捷跳转2', longLabel: '快捷跳转2·我的页', icon: null, enabled: true, path: '/profile' },
+    { id: 'orders', title: '示例快捷跳转3', longLabel: '快捷跳转3·订单页', icon: null, enabled: true, path: '/orders' },
+    { id: 'help', title: '示例快捷跳转4', longLabel: '快捷跳转4·帮助反馈', icon: null, enabled: true, path: '/help' },
   ],
   excludeFiles: [
     '.git/', '.vscode/', '.idea/', '.vs/',
